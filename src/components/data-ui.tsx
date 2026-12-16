@@ -167,8 +167,10 @@ export function Count({ n, tone, money }: { n: number; tone?: "warn" | "danger" 
   );
 }
 
+// Paise are shown only when there are any (GST is often not whole rupees).
 const moneyFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
-export const fmtMoney = (n: number | null | undefined) => moneyFormat.format(n ?? 0);
+const paiseFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmtMoney = (n: number | null | undefined) => (Math.round((n ?? 0) * 100) % 100 ? paiseFormat : moneyFormat).format(n ?? 0);
 
 export function Section({ title, description, action, children }: { title: ReactNode; description?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (

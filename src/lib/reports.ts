@@ -15,8 +15,10 @@ import { api } from "@/lib/api";
 const numberFormat = new Intl.NumberFormat("en-IN");
 export const fmt = (n: number | null | undefined) => numberFormat.format(n ?? 0);
 
+// Paise are shown only when there are any (GST is often not whole rupees).
 const moneyFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
-export const fmtMoney = (n: number | null | undefined) => moneyFormat.format(n ?? 0);
+const paiseFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmtMoney = (n: number | null | undefined) => (Math.round((n ?? 0) * 100) % 100 ? paiseFormat : moneyFormat).format(n ?? 0);
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 export const fmtDate = (d: string | null | undefined) => (d ? dateFormat.format(new Date(d)) : "—");
@@ -41,7 +43,8 @@ export type MonthRow = {
   month_name: string;
   expense_recorded: number;
   expense_paid: number;
-  revenue_collected: number;
+  revenue_collected: number; // includes GST
+  gst_collected?: number; // the GST inside it; profit leaves it out
   payment_count: number;
   outgoing_challans: number;
   outgoing_quantity: number;
@@ -79,8 +82,9 @@ export type MonthDetail = {
     };
     revenue: {
       collected: number;
+      gst_collected?: number;
       payment_count: number;
-      payments: { client_name: string; company_name: string | null; exhibition_name: string; field: string; amount: number; date: string }[];
+      payments: { client_name: string; company_name: string | null; exhibition_name: string; field: string; amount: number; gst?: number; date: string }[];
     };
     expenses: {
       recorded: number;
@@ -161,12 +165,14 @@ export type ExhibitionSummary = {
   supervisor: ExhibitionMoneySection;
   vendor: ExhibitionVendorSection;
   client: {
-    clients: { client_id: string; name: string; company?: string; phone?: string; total_deal_amount: number; total_paid: number; total_remaining: number }[];
-    totals: { total_deal_amount: number; total_paid: number; total_remaining: number };
+    clients: { client_id: string; name: string; company?: string; phone?: string; total_deal_amount: number; total_gst?: number; total_paid: number; total_remaining: number }[];
+    totals: { total_deal_amount: number; total_gst?: number; total_paid: number; total_remaining: number; gst_collected?: number };
   };
   overall: {
-    revenue_billed: number;
-    revenue_collected: number;
+    revenue_billed: number; // before GST
+    revenue_collected: number; // GST left out
+    gst_billed?: number;
+    gst_collected?: number;
     expense_agreed: number;
     expense_recorded: number;
     profit_projected: number;
@@ -231,8 +237,10 @@ export type ClientSummaryRow = {
   phone: string;
   exhibitions_count: number;
   stalls_count: number;
-  total_deal_amount: number;
+  total_deal_amount: number; // before GST
+  total_gst?: number;
   total_paid: number;
+  total_remaining?: number; // deal + GST − paid
   added_by: string | null;
   created_at: string;
   status: "lead" | "final" | "fully_paid" | "rejected";
@@ -253,16 +261,29 @@ export function useClientsSummary() {
   });
 }
 
+/** How a bill's GST splits: CGST + SGST in the company's state, IGST outside it, unknown without a GSTIN. */
+export type GstSplit = { type: "intra"; gst: number; cgst: number; sgst: number } | { type: "inter"; gst: number; igst: number } | { type: "unknown"; gst: number };
+
 export type ClientPaymentReport = {
-  client: { name: string; company: string | null; id: string };
+  client: { name: string; company: string | null; id: string; phone?: string; address?: string; gstin?: string };
   exhibitions: {
     exhibition_name: string;
     exhibition_id: string;
     stalls_count: number;
-    financial_summary: { deal_amount: number; paid: number; remaining: number; paid_percentage: string | number };
-    stall_details: { stall_no: string; stall_name: string; deal_amount: number; paid: number; remaining: number; status: string }[];
+    financial_summary: { deal_amount: number; gst_amount: number; total: number; paid: number; remaining: number; paid_percentage: string | number; gst_split: GstSplit };
+    stall_details: { stall_no: string; stall_name: string; stall_size?: string; deal_amount: number; gst_rate: number; gst_amount: number; total: number; paid: number; remaining: number; status: string }[];
   }[];
-  summary: { total_exhibitions: number; total_stalls: number; grand_deal_amount: number; grand_paid: number; grand_remaining: number };
+  summary: {
+    total_exhibitions: number;
+    total_stalls: number;
+    grand_deal_amount: number;
+    grand_gst: number;
+    grand_total: number;
+    grand_paid: number;
+    grand_remaining: number;
+    gst_split: GstSplit;
+    gst_by_rate: { rate: number; taxable: number; gst: number }[];
+  };
 };
 
 export function useClientPaymentReport(clientId: string) {

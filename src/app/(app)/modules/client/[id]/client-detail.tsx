@@ -27,6 +27,7 @@ import {
   removeExhibitionFromClient,
   clientStatus,
   stallStatus,
+  stallTotal,
   useClient,
   useClientsMutation,
   type ClientExhibitionEntry,
@@ -105,6 +106,7 @@ export function ClientDetail() {
                     {c.phoneNumber}
                   </span>
                   {c.address && <span>{c.address}</span>}
+                  {c.gstin && <span className="font-mono text-xs">GSTIN {c.gstin}</span>}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -156,10 +158,11 @@ export function ClientDetail() {
             )}
             {reopenMut.error && <p className="mt-2 text-sm text-danger">{reopenMut.error.message}</p>}
 
-            <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
               <StatTile label="Exhibitions" value={fmt(c.exhibition.length)} />
               <StatTile label="Stalls" value={fmt(totals.stalls)} />
-              <StatTile label="Deal value" value={fmtMoney(totals.deal)} />
+              <StatTile label="Deal value" value={fmtMoney(totals.deal)} hint="Before GST" />
+              <StatTile label="GST" value={fmtMoney(totals.gst)} hint={`With GST ${fmtMoney(totals.deal + totals.gst)}`} />
               <StatTile label="Paid" value={fmtMoney(totals.paid)} tone="success" />
               <StatTile label="Remaining" value={fmtMoney(totals.remaining)} tone={totals.remaining > 0 ? "warn" : undefined} />
             </div>
@@ -188,7 +191,7 @@ export function ClientDetail() {
                   <Section
                     key={entry._id}
                     title={exhibitionName}
-                    description={`Deal ${fmtMoney(entry.total_deal_amount)} · Paid ${fmtMoney(entry.total_paid)} · Remaining ${fmtMoney(entry.total_remaining)}`}
+                    description={`Deal ${fmtMoney(entry.total_deal_amount)} · GST ${fmtMoney(entry.total_gst ?? 0)} · Paid ${fmtMoney(entry.total_paid)} · Remaining ${fmtMoney(entry.total_remaining)}`}
                     action={
                       <div className="flex gap-2">
                         <Button variant="secondary" className="h-8 px-2.5" disabled={Boolean(c.rejected) || gone} onClick={() => setStallDialog({ exhibitionId, stall: null })}>
@@ -218,6 +221,8 @@ export function ClientDetail() {
                               <th className={th}>Stall</th>
                               <th className={th}>Status</th>
                               <th className={`${th} text-right`}>Deal</th>
+                              <th className={`${th} text-right`}>GST</th>
+                              <th className={`${th} text-right`}>Total</th>
                               <th className={`${th} text-right`}>Paid</th>
                               <th className={`${th} text-right`}>Remaining</th>
                               <th className={th}>
@@ -238,6 +243,11 @@ export function ClientDetail() {
                                     <DealStatusBadge status={status} />
                                   </td>
                                   <td className={`${td} text-right tabular-nums ${stall.rejected ? "text-muted line-through" : ""}`}>{fmtMoney(stall.deal_amount)}</td>
+                                  <td className={`${td} text-right tabular-nums ${stall.rejected ? "text-muted line-through" : ""}`}>
+                                    {fmtMoney(stall.gst_amount ?? 0)}
+                                    <div className="text-xs text-muted">{stall.gst_rate ?? 0}%</div>
+                                  </td>
+                                  <td className={`${td} text-right tabular-nums font-medium ${stall.rejected ? "text-muted line-through" : ""}`}>{fmtMoney(stallTotal(stall))}</td>
                                   <td className={`${td} text-right`}>
                                     {stall.rejected ? <span className="text-muted">—</span> : <Count n={stall.total_paid} tone="success" money />}
                                   </td>

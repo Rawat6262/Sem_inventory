@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Modal } from "@/components/modal";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { addClientStall, exhibitionRefId, useClientsMutation, useExhibitionsList, type ClientExhibitionEntry } from "@/lib/clients";
-import { StallMoneyFields, stallOverpaid } from "./stall-money-fields";
+import { DEFAULT_GST, StallMoneyFields, stallMoneyInvalid } from "./stall-money-fields";
 
 type Props = { open: boolean; onClose: () => void; clientId: string; already: ClientExhibitionEntry[] };
 
@@ -19,7 +19,7 @@ export function AddExhibitionDialog({ open, onClose, clientId, already }: Props)
 function AddExhibitionForm({ clientId, already, onDone }: { clientId: string; already: ClientExhibitionEntry[]; onDone: () => void }) {
   const exhibitions = useExhibitionsList();
   const [exhibitionId, setExhibitionId] = useState("");
-  const [form, setForm] = useState({ stall_no: "", stall_name: "", stall_size: "", deal_amount: "", advance_payment: "", received_payment: "" });
+  const [form, setForm] = useState({ stall_no: "", stall_name: "", stall_size: "", deal_amount: "", gst_rate: DEFAULT_GST, advance_payment: "", received_payment: "" });
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   const add = useClientsMutation(addClientStall);
 
@@ -37,6 +37,7 @@ function AddExhibitionForm({ clientId, already, onDone }: { clientId: string; al
         stall_name: form.stall_name.trim() || undefined,
         stall_size: form.stall_size.trim() || undefined,
         deal_amount: form.deal_amount ? Number(form.deal_amount) : undefined,
+        gst_rate: Number(form.gst_rate),
         advance_payment: form.advance_payment ? Number(form.advance_payment) : undefined,
         received_payment: form.received_payment ? Number(form.received_payment) : undefined,
       },
@@ -73,7 +74,7 @@ function AddExhibitionForm({ clientId, already, onDone }: { clientId: string; al
         <Button type="button" variant="secondary" onClick={onDone} disabled={add.isPending}>
           Cancel
         </Button>
-        <Button type="submit" loading={add.isPending} disabled={!exhibitionId || stallOverpaid(form)}>
+        <Button type="submit" loading={add.isPending} disabled={!exhibitionId || stallMoneyInvalid(form)}>
           Book exhibition
         </Button>
       </div>

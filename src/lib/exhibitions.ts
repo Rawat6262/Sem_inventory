@@ -36,7 +36,9 @@ export type ExhibitionClientStall = {
   stall_no?: string;
   stall_name?: string;
   stall_size?: string;
-  deal_amount: number;
+  deal_amount: number; // before GST
+  gst_rate?: number;
+  gst_amount?: number;
   advance_payment: number;
   received_payment: number;
   total_paid: number;
@@ -53,6 +55,7 @@ export type ExhibitionClientRow = {
   stalls: ExhibitionClientStall[];
   totals: {
     total_deal_amount: number;
+    total_gst?: number;
     total_paid: number;
     total_remaining: number;
   };

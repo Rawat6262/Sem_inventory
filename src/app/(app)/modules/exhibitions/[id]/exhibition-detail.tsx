@@ -66,10 +66,11 @@ export function ExhibitionDetail() {
       (acc, r) => ({
         stalls: acc.stalls + r.stalls.length,
         deal: acc.deal + r.totals.total_deal_amount,
+        gst: acc.gst + (r.totals.total_gst ?? 0),
         paid: acc.paid + r.totals.total_paid,
         remaining: acc.remaining + r.totals.total_remaining,
       }),
-      { stalls: 0, deal: 0, paid: 0, remaining: 0 },
+      { stalls: 0, deal: 0, gst: 0, paid: 0, remaining: 0 },
     );
   }, [clients.data]);
 
@@ -171,7 +172,7 @@ export function ExhibitionDetail() {
                 <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
                   <StatTile label="Clients" value={fmt(rows.length)} />
                   <StatTile label="Stalls" value={fmt(totals.stalls)} />
-                  <StatTile label="Deal value" value={fmtMoney(totals.deal)} />
+                  <StatTile label="Deal value" value={fmtMoney(totals.deal)} hint={`+ GST ${fmtMoney(totals.gst)}`} />
                   <StatTile
                     label="Paid"
                     value={fmtMoney(totals.paid)}
@@ -218,6 +219,7 @@ export function ExhibitionDetail() {
                                 <th className={th}>Phone</th>
                                 <th className={`${th} text-right`}>Stalls</th>
                                 <th className={`${th} text-right`}>Deal</th>
+                                <th className={`${th} text-right`}>GST</th>
                                 <th className={`${th} text-right`}>Paid</th>
                                 <th className={`${th} text-right`}>Remaining</th>
                               </tr>
@@ -250,6 +252,9 @@ export function ExhibitionDetail() {
                                   </td>
                                   <td className={`${td} text-right tabular-nums`}>
                                     {fmtMoney(r.totals.total_deal_amount)}
+                                  </td>
+                                  <td className={`${td} text-right tabular-nums text-muted`}>
+                                    {fmtMoney(r.totals.total_gst ?? 0)}
                                   </td>
                                   <td
                                     className={`${td} text-right tabular-nums text-success`}

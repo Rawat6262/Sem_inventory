@@ -85,6 +85,7 @@ export function ClientsReportView() {
                         <th className={`${th} text-right`}>Exhibitions</th>
                         <th className={`${th} text-right`}>Stalls</th>
                         <th className={`${th} text-right`}>Deal amount</th>
+                        <th className={`${th} text-right`}>GST</th>
                         <th className={`${th} text-right`}>Paid</th>
                         <th className={`${th} text-right`}>Remaining</th>
                         <th className={th}>
@@ -94,7 +95,7 @@ export function ClientsReportView() {
                     </thead>
                     <tbody className="divide-y divide-line">
                       {pageRows.map((c) => {
-                        const remaining = c.total_deal_amount - c.total_paid;
+                        const remaining = c.total_remaining ?? c.total_deal_amount + (c.total_gst ?? 0) - c.total_paid;
                         return (
                           <tr key={c.id} className="hover:bg-surface-2/40">
                             <td className={td}>
@@ -110,6 +111,7 @@ export function ClientsReportView() {
                             <td className={`${td} text-right text-muted`}>{c.exhibitions_count}</td>
                             <td className={`${td} text-right text-muted`}>{c.stalls_count}</td>
                             <td className={`${td} text-right`}>{fmtMoney(c.total_deal_amount)}</td>
+                            <td className={`${td} text-right text-muted`}>{fmtMoney(c.total_gst ?? 0)}</td>
                             <td className={`${td} text-right text-success`}>{fmtMoney(c.total_paid)}</td>
                             <td className={`${td} text-right ${remaining > 0 ? "text-warn" : "text-muted"}`}>{fmtMoney(remaining)}</td>
                             <td className={`${td} text-right`}>

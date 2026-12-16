@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Modal } from "@/components/modal";
 import { Alert, Button } from "@/components/ui";
 import { fmtMoney, updateClientPayment, useClientsMutation, type ClientStall } from "@/lib/clients";
-import { StallMoneyFields, stallOverpaid } from "./stall-money-fields";
+import { StallMoneyFields, stallMoney, stallMoneyInvalid } from "./stall-money-fields";
 
 type Props = { open: boolean; onClose: () => void; clientId: string; exhibitionId: string; stall: ClientStall | null };
 
@@ -19,24 +19,24 @@ export function StallPaymentDialog({ open, onClose, clientId, exhibitionId, stal
 function PaymentForm({ clientId, exhibitionId, stall, onDone }: { clientId: string; exhibitionId: string; stall: ClientStall; onDone: () => void }) {
   const [form, setForm] = useState({
     deal_amount: String(stall.deal_amount),
+    gst_rate: String(stall.gst_rate ?? 0),
     advance_payment: String(stall.advance_payment),
     received_payment: String(stall.received_payment),
   });
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   const save = useClientsMutation(updateClientPayment);
 
-  const dealAmount = Number(form.deal_amount || 0);
   const advance = Number(form.advance_payment || 0);
   const received = Number(form.received_payment || 0);
-  const totalPaid = advance + received;
-  const remaining = dealAmount - totalPaid;
-  const overpaid = stallOverpaid(form);
+  const { deal: dealAmount, rate, gst, total, paid: totalPaid } = stallMoney(form);
+  const remaining = Math.round((total - totalPaid) * 100) / 100;
+  const overpaid = stallMoneyInvalid(form);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (overpaid) return;
     save.mutate(
-      { clientId, exhibitionId, stallId: stall._id, deal_amount: dealAmount, advance_payment: advance, received_payment: received },
+      { clientId, exhibitionId, stallId: stall._id, deal_amount: dealAmount, gst_rate: rate, advance_payment: advance, received_payment: received },
       { onSuccess: onDone },
     );
   }
@@ -46,7 +46,11 @@ function PaymentForm({ clientId, exhibitionId, stall, onDone }: { clientId: stri
       <p className="text-xs text-muted">These fields set the totals directly — they don&apos;t add to the existing amount.</p>
       <StallMoneyFields value={form} onChange={(k, v) => set(k)(v)} required />
 
-      <dl className="grid grid-cols-2 gap-2 text-center text-sm">
+      <dl className="grid grid-cols-3 gap-2 text-center text-sm">
+        <div className="rounded-lg bg-surface-2/60 py-2">
+          <dt className="text-xs text-muted">With GST ({fmtMoney(gst)})</dt>
+          <dd className="font-semibold tabular-nums">{fmtMoney(total)}</dd>
+        </div>
         <div className="rounded-lg bg-surface-2/60 py-2">
           <dt className="text-xs text-muted">Total paid</dt>
           <dd className="font-semibold tabular-nums text-success">{fmtMoney(totalPaid)}</dd>

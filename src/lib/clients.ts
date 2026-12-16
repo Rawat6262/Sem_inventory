@@ -18,7 +18,9 @@ export type ClientStall = {
   stall_no?: string;
   stall_name?: string;
   stall_size?: string;
-  deal_amount: number;
+  deal_amount: number; // before GST
+  gst_rate?: number; // %; missing on stalls from before GST
+  gst_amount?: number;
   advance_payment: number;
   received_payment: number;
   total_paid: number;
@@ -46,9 +48,10 @@ export type ClientExhibitionEntry = {
   exhibition: ExhibitionRef | string;
   stalls: ClientStall[];
   designs: (Design | string)[];
-  total_deal_amount: number;
+  total_deal_amount: number; // before GST
+  total_gst?: number;
   total_paid: number;
-  total_remaining: number;
+  total_remaining: number; // deal + GST − paid
 };
 
 export type Client = {
@@ -57,6 +60,7 @@ export type Client = {
   companyName?: string;
   phoneNumber: string;
   address?: string;
+  gstin?: string;
   exhibition: ClientExhibitionEntry[];
   createdBy?: { _id: string; full_name?: string } | string | null;
   createdAt?: string;
@@ -77,16 +81,20 @@ export function addedByName(c: Client): string | null {
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
+/** What a stall's client owes in all: the deal amount plus its GST. */
+export const stallTotal = (s: ClientStall) => Math.round(((s.deal_amount || 0) + (s.gst_amount || 0)) * 100) / 100;
+
 /** Totals for one client across every exhibition/stall they have. */
 export function clientTotals(c: Client) {
   return c.exhibition.reduce(
     (acc, e) => ({
       deal: acc.deal + (e.total_deal_amount || 0),
+      gst: acc.gst + (e.total_gst || 0),
       paid: acc.paid + (e.total_paid || 0),
       remaining: acc.remaining + (e.total_remaining || 0),
       stalls: acc.stalls + e.stalls.filter((s) => !s.rejected).length, // rejected leads aren't deals
     }),
-    { deal: 0, paid: 0, remaining: 0, stalls: 0 },
+    { deal: 0, gst: 0, paid: 0, remaining: 0, stalls: 0 },
   );
 }
 
@@ -140,8 +148,10 @@ export function designOf(d: Design | string): Design | null {
 const numberFormat = new Intl.NumberFormat("en-IN");
 export const fmt = (n: number | null | undefined) => numberFormat.format(n ?? 0);
 
+// Paise are shown only when there are any (GST is often not whole rupees).
 const moneyFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
-export const fmtMoney = (n: number | null | undefined) => moneyFormat.format(n ?? 0);
+const paiseFormat = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmtMoney = (n: number | null | undefined) => (Math.round((n ?? 0) * 100) % 100 ? paiseFormat : moneyFormat).format(n ?? 0);
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 export const fmtDate = (d: string | null | undefined) => (d ? dateFormat.format(new Date(d)) : "—");
@@ -196,7 +206,7 @@ export function useClientsMutation<TInput>(fn: (input: TInput) => Promise<unknow
   });
 }
 
-export type ClientInput = { clientName: string; companyName: string; phoneNumber: string; address?: string };
+export type ClientInput = { clientName: string; companyName: string; phoneNumber: string; address?: string; gstin?: string };
 
 // updateClient replaces all 4 fields (not a partial merge) — always send the full set.
 export const saveClient = ({ id, ...body }: ClientInput & { id?: string }) =>
@@ -212,6 +222,7 @@ export type AddStallInput = {
   stall_name?: string;
   stall_size?: string;
   deal_amount?: number;
+  gst_rate?: number;
   advance_payment?: number;
   received_payment?: number;
 };
@@ -244,6 +255,7 @@ export type UpdatePaymentInput = {
   exhibitionId: string;
   stallId: string;
   deal_amount?: number;
+  gst_rate?: number;
   advance_payment?: number;
   received_payment?: number;
 };

@@ -20,6 +20,7 @@ type Period = { year: number; month: number | null }; // month null = whole year
 
 type Totals = {
   moneyIn: number;
+  gst: number; // the GST inside money in: owed to the government, not profit
   moneyOut: number;
   profit: number;
   payments: number;
@@ -35,11 +36,12 @@ type Totals = {
   lost: number;
 };
 
-const ZERO: Totals = { moneyIn: 0, moneyOut: 0, profit: 0, payments: 0, purchases: 0, purchaseCount: 0, purchaseWaiting: 0, newClients: 0, rejected: 0, outChallans: 0, outUnits: 0, inChallans: 0, inUnits: 0, lost: 0 };
+const ZERO: Totals = { moneyIn: 0, gst: 0, moneyOut: 0, profit: 0, payments: 0, purchases: 0, purchaseCount: 0, purchaseWaiting: 0, newClients: 0, rejected: 0, outChallans: 0, outUnits: 0, inChallans: 0, inUnits: 0, lost: 0 };
 
 function add(t: Totals, r: MonthRow): Totals {
   return {
     moneyIn: t.moneyIn + r.revenue_collected,
+    gst: t.gst + (r.gst_collected ?? 0),
     moneyOut: t.moneyOut + r.expense_paid,
     profit: t.profit + r.profit_actual,
     payments: t.payments + r.payment_count,
@@ -95,20 +97,27 @@ export function MoneyView() {
           </div>
 
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi label="Money in" value={fmtMoney(cur.moneyIn)} sub={`${fmt(cur.payments)} client payment(s)`} change={change(cur.moneyIn, prev.moneyIn)} good="up" />
+            <Kpi
+              label="Money in"
+              value={fmtMoney(cur.moneyIn)}
+              sub={`${fmt(cur.payments)} client payment(s)${cur.gst ? ` · incl. ${fmtMoney(cur.gst)} GST` : ""}`}
+              change={change(cur.moneyIn, prev.moneyIn)}
+              good="up"
+            />
             <Kpi label="Money out" value={fmtMoney(cur.moneyOut)} sub="Contractors, transporters, supervisors, vendors" change={change(cur.moneyOut, prev.moneyOut)} good="down" />
             <Kpi
               label="Profit"
               value={fmtMoney(cur.profit)}
               valueTone={cur.profit < 0 ? "danger" : "accent"}
-              sub={cur.moneyIn > 0 ? `${Math.round((cur.profit / cur.moneyIn) * 100)}% of money in` : "Money in minus money out"}
+              sub={cur.moneyIn - cur.gst > 0 ? `${Math.round((cur.profit / (cur.moneyIn - cur.gst)) * 100)}% of money in without GST` : "Money in, less GST, minus money out"}
               change={change(cur.profit, prev.profit)}
               good="up"
             />
             <Kpi label="Stock bought" value={fmtMoney(cur.purchases)} sub={`${fmt(cur.purchaseCount)} purchase(s)${cur.purchaseWaiting ? `, ${fmt(cur.purchaseWaiting)} waiting` : ""} · not in profit`} change={change(cur.purchases, prev.purchases)} />
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <MiniStat label="GST collected" value={fmtMoney(cur.gst)} sub="Owed to the government, not in profit" />
             <MiniStat label="New clients" value={fmt(cur.newClients)} />
             <MiniStat label="Leads rejected" value={fmt(cur.rejected)} />
             <MiniStat label="Goods sent out" value={`${fmt(cur.outUnits)} units`} sub={`${fmt(cur.outChallans)} challan(s)`} />
@@ -275,6 +284,7 @@ function YearReport({ year, rows, cur, prev, prevLabel, onOpenMonth }: { year: n
                     <tr>
                       <th className={th}>Month</th>
                       <th className={`${th} text-right`}>Money in</th>
+                      <th className={`${th} text-right`}>GST</th>
                       <th className={`${th} text-right`}>Money out</th>
                       <th className={`${th} text-right`}>Profit</th>
                       <th className={`${th} text-right`}>Stock bought</th>
@@ -300,6 +310,7 @@ function YearReport({ year, rows, cur, prev, prevLabel, onOpenMonth }: { year: n
                           )}
                         </td>
                         <td className={`${td} text-right tabular-nums`}>{r ? fmtMoney(r.revenue_collected) : "—"}</td>
+                        <td className={`${td} text-right tabular-nums text-muted`}>{r?.gst_collected ? fmtMoney(r.gst_collected) : "—"}</td>
                         <td className={`${td} text-right tabular-nums`}>{r ? fmtMoney(r.expense_paid) : "—"}</td>
                         <td className={`${td} text-right tabular-nums font-medium ${r && r.profit_actual < 0 ? "text-danger" : ""}`}>{r ? fmtMoney(r.profit_actual) : "—"}</td>
                         <td className={`${td} text-right tabular-nums`}>{r?.purchase_count ? fmtMoney(r.purchase_amount) : "—"}</td>
@@ -315,6 +326,7 @@ function YearReport({ year, rows, cur, prev, prevLabel, onOpenMonth }: { year: n
                     <tr>
                       <td className={td}>{year} total</td>
                       <td className={`${td} text-right tabular-nums`}>{fmtMoney(cur.moneyIn)}</td>
+                      <td className={`${td} text-right tabular-nums`}>{fmtMoney(cur.gst)}</td>
                       <td className={`${td} text-right tabular-nums`}>{fmtMoney(cur.moneyOut)}</td>
                       <td className={`${td} text-right tabular-nums ${cur.profit < 0 ? "text-danger" : ""}`}>{fmtMoney(cur.profit)}</td>
                       <td className={`${td} text-right tabular-nums`}>{fmtMoney(cur.purchases)}</td>
@@ -374,7 +386,10 @@ function MonthReport({ year, month, cur, prev, prevLabel }: { year: number; mont
           <>
             <Summary lines={lines} />
 
-            <Section title={`Money in · ${fmtMoney(cur.moneyIn)}`} description="Every payment received from clients this month, biggest first.">
+            <Section
+              title={`Money in · ${fmtMoney(cur.moneyIn)}`}
+              description={`Every payment received from clients this month, biggest first.${cur.gst ? ` ${fmtMoney(cur.gst)} of it is GST.` : ""}`}
+            >
               {payments.length === 0 ? (
                 <p className="text-sm text-muted">No client payments this month.</p>
               ) : (
@@ -388,6 +403,7 @@ function MonthReport({ year, month, cur, prev, prevLabel }: { year: number; mont
                             <th className={th}>Client</th>
                             <th className={th}>Exhibition</th>
                             <th className={th}>Type</th>
+                            <th className={`${th} text-right`}>GST in it</th>
                             <th className={`${th} text-right`}>Amount</th>
                           </tr>
                         </thead>
@@ -401,6 +417,7 @@ function MonthReport({ year, month, cur, prev, prevLabel }: { year: number; mont
                               </td>
                               <td className={`${td} text-muted`}>{p.exhibition_name}</td>
                               <td className={`${td} text-muted`}>{p.amount < 0 ? "Correction" : p.field === "advance_payment" ? "Advance" : "Payment"}</td>
+                              <td className={`${td} text-right tabular-nums text-muted`}>{p.gst ? fmtMoney(p.gst) : "—"}</td>
                               <td className={`${td} text-right tabular-nums font-medium`}>{fmtMoney(p.amount)}</td>
                             </tr>
                           ))}

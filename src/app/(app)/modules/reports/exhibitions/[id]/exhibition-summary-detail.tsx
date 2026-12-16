@@ -27,8 +27,8 @@ export function ExhibitionSummaryDetail() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                <StatTile label="Revenue billed" value={fmtMoney(d.overall.revenue_billed)} />
-                <StatTile label="Revenue collected" value={fmtMoney(d.overall.revenue_collected)} tone="success" />
+                <StatTile label="Revenue billed" value={fmtMoney(d.overall.revenue_billed)} hint={d.overall.gst_billed ? `+ GST ${fmtMoney(d.overall.gst_billed)}` : "Before GST"} />
+                <StatTile label="Revenue collected" value={fmtMoney(d.overall.revenue_collected)} tone="success" hint={d.overall.gst_collected ? `+ GST ${fmtMoney(d.overall.gst_collected)} collected` : "Without GST"} />
                 <StatTile label="Expense agreed" value={fmtMoney(d.overall.expense_agreed)} />
                 <StatTile label="Expense recorded" value={fmtMoney(d.overall.expense_recorded)} tone="danger" />
                 <StatTile
@@ -67,6 +67,7 @@ export function ExhibitionSummaryDetail() {
                             <tr>
                               <th className={th}>Client</th>
                               <th className={`${th} text-right`}>Deal amount</th>
+                              <th className={`${th} text-right`}>GST</th>
                               <th className={`${th} text-right`}>Paid</th>
                               <th className={`${th} text-right`}>Remaining</th>
                             </tr>
@@ -79,6 +80,7 @@ export function ExhibitionSummaryDetail() {
                                   {c.company ? <span className="text-muted"> · {c.company}</span> : null}
                                 </td>
                                 <td className={`${td} text-right`}>{fmtMoney(c.total_deal_amount)}</td>
+                                <td className={`${td} text-right text-muted`}>{fmtMoney(c.total_gst ?? 0)}</td>
                                 <td className={`${td} text-right text-success`}>{fmtMoney(c.total_paid)}</td>
                                 <td className={`${td} text-right ${c.total_remaining > 0 ? "text-warn" : "text-muted"}`}>{fmtMoney(c.total_remaining)}</td>
                               </tr>

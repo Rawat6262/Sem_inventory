@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Modal } from "@/components/modal";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { addClientStall, updateClientStall, useClientsMutation, type ClientStall } from "@/lib/clients";
-import { StallMoneyFields, stallOverpaid } from "./stall-money-fields";
+import { DEFAULT_GST, StallMoneyFields, stallMoneyInvalid } from "./stall-money-fields";
 
 type Props = {
   open: boolean;
@@ -27,7 +27,8 @@ function StallForm({ clientId, exhibitionId, stall, onDone }: { clientId: string
     stall_no: stall?.stall_no ?? "",
     stall_name: stall?.stall_name ?? "",
     stall_size: stall?.stall_size ?? "",
-    deal_amount: stall ? "" : "",
+    deal_amount: "",
+    gst_rate: DEFAULT_GST,
     advance_payment: "",
     received_payment: "",
   });
@@ -53,6 +54,7 @@ function StallForm({ clientId, exhibitionId, stall, onDone }: { clientId: string
           exhibitionId,
           ...base,
           deal_amount: form.deal_amount ? Number(form.deal_amount) : undefined,
+          gst_rate: Number(form.gst_rate),
           advance_payment: form.advance_payment ? Number(form.advance_payment) : undefined,
           received_payment: form.received_payment ? Number(form.received_payment) : undefined,
         },
@@ -82,7 +84,7 @@ function StallForm({ clientId, exhibitionId, stall, onDone }: { clientId: string
         <Button type="button" variant="secondary" onClick={onDone} disabled={save.isPending}>
           Cancel
         </Button>
-        <Button type="submit" loading={save.isPending} disabled={!stall && stallOverpaid(form)}>
+        <Button type="submit" loading={save.isPending} disabled={!stall && stallMoneyInvalid(form)}>
           {stall ? "Save changes" : "Add stall"}
         </Button>
       </div>

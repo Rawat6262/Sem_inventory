@@ -45,9 +45,9 @@ export function ClientsView() {
     return list.reduce(
       (acc, c) => {
         const t = clientTotals(c);
-        return { deal: acc.deal + t.deal, paid: acc.paid + t.paid, remaining: acc.remaining + t.remaining };
+        return { deal: acc.deal + t.deal, gst: acc.gst + t.gst, paid: acc.paid + t.paid, remaining: acc.remaining + t.remaining };
       },
-      { deal: 0, paid: 0, remaining: 0 },
+      { deal: 0, gst: 0, paid: 0, remaining: 0 },
     );
   }, [clients.data]);
 
@@ -117,6 +117,7 @@ export function ClientsView() {
                         {!ownOnly && <th className={th}>Added by</th>}
                         <th className={`${th} text-right`}>Exhibitions</th>
                         <th className={`${th} text-right`}>Deal</th>
+                        <th className={`${th} text-right`}>GST</th>
                         <th className={`${th} text-right`}>Paid</th>
                         <th className={`${th} text-right`}>Remaining</th>
                         <th className={th}>
@@ -153,6 +154,7 @@ export function ClientsView() {
                             {!ownOnly && <td className={`${td} text-muted`}>{addedByName(c) ?? "—"}</td>}
                             <td className={`${td} text-right tabular-nums`}>{fmt(c.exhibition.length)}</td>
                             <td className={`${td} text-right tabular-nums`}>{fmtMoney(t.deal)}</td>
+                            <td className={`${td} text-right tabular-nums text-muted`}>{fmtMoney(t.gst)}</td>
                             <td className={`${td} text-right`}>
                               <Count n={t.paid} tone="success" money />
                             </td>

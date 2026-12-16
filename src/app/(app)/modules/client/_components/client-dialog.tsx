@@ -21,6 +21,7 @@ function ClientForm({ client, onDone }: { client?: Client | null; onDone: () => 
     companyName: client?.companyName ?? "",
     phoneNumber: client?.phoneNumber ?? "",
     address: client?.address ?? "",
+    gstin: client?.gstin ?? "",
   });
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
   const save = useClientsMutation((input: ClientInput & { id?: string }) => saveClient(input));
@@ -34,6 +35,7 @@ function ClientForm({ client, onDone }: { client?: Client | null; onDone: () => 
         companyName: form.companyName.trim(),
         phoneNumber: form.phoneNumber.trim(),
         address: form.address.trim() || undefined,
+        gstin: form.gstin.trim(),
       },
       { onSuccess: onDone },
     );
@@ -53,6 +55,20 @@ function ClientForm({ client, onDone }: { client?: Client | null; onDone: () => 
         {(id) => <PhoneInput id={id} required value={form.phoneNumber} onValueChange={set("phoneNumber")} />}
       </Field>
       <Field label="Address (optional)">{(id) => <Input id={id} value={form.address} onChange={(e) => set("address")(e.target.value)} />}</Field>
+      <Field label="GSTIN (optional)" hint="Shown on the bill, and sets CGST + SGST or IGST">
+        {(id) => (
+          <Input
+            id={id}
+            value={form.gstin}
+            onChange={(e) => set("gstin")(e.target.value.toUpperCase().replace(/\s/g, ""))}
+            maxLength={15}
+            placeholder="e.g. 03ABCDE1234F1Z5"
+            pattern="[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]"
+            title="15 characters, like 03ABCDE1234F1Z5"
+            className="font-mono uppercase"
+          />
+        )}
+      </Field>
 
       {save.error && <Alert>{save.error.message}</Alert>}
 
