@@ -49,6 +49,8 @@ export type Contractor = {
   exhibition: LabourExhibitionEntry[];
   transactions?: string[];
   createdBy?: string | null;
+  // Supervisors: someone else's contractor, sent with name and type only.
+  readOnly?: boolean;
 };
 
 export type Person = { _id: string; name: string; phone?: string };
@@ -108,7 +110,7 @@ export function personName(p: Stall["person"], fallback?: string): string {
 
 /** Totals for one contractor across every exhibition/stall they have. */
 export function contractorTotals(c: Contractor) {
-  return c.exhibition.reduce(
+  return (c.exhibition ?? []).reduce(
     (acc, e) => ({
       agreement: acc.agreement + (e.total_agreement_amount || 0),
       paid: acc.paid + (e.total_paid || 0),

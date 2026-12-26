@@ -30,6 +30,7 @@ export type VendorTransaction = {
 export type Vendor = {
   _id: string;
   createdBy?: string | null;
+  readOnly?: boolean; // supervisors: someone else's, with a few fields only
   vendorName: string;
   category: string;
   phoneNo: string;

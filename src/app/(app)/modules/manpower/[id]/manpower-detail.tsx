@@ -6,7 +6,9 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/modal";
 import { Button } from "@/components/ui";
 import { BackLink, Count, EmptyNote, EmptyState, QueryState, Section, StatTile, TableWrap, td, th } from "@/components/data-ui";
+import { useMe } from "@/hooks/use-me";
 import { ApiError } from "@/lib/api";
+import { canChangePartner, mayDelete } from "@/lib/permissions";
 import {
   deletePerson,
   deleteWorkPayment,
@@ -49,6 +51,7 @@ export function ManpowerDetail() {
   const history = usePersonHistory(id);
 
   const [editingPerson, setEditingPerson] = useState(false);
+  const me = useMe().data;
   const [deletingPerson, setDeletingPerson] = useState(false);
   const [workDialog, setWorkDialog] = useState<{ workPayment: WorkPayment | null } | null>(null);
   const [deletingWork, setDeletingWork] = useState<WorkPayment | null>(null);
@@ -84,14 +87,18 @@ export function ManpowerDetail() {
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" onClick={() => setEditingPerson(true)}>
-                  <Pencil className="size-4" aria-hidden />
-                  Edit
-                </Button>
-                <Button variant="secondary" className="hover:text-danger" onClick={() => setDeletingPerson(true)}>
-                  <Trash2 className="size-4" aria-hidden />
-                  Delete
-                </Button>
+                {me && canChangePartner(me, h.createdBy) && (
+                  <Button variant="secondary" onClick={() => setEditingPerson(true)}>
+                    <Pencil className="size-4" aria-hidden />
+                    Edit
+                  </Button>
+                )}
+                {me && canChangePartner(me, h.createdBy) && mayDelete(me, h.createdBy) && (
+                  <Button variant="secondary" className="hover:text-danger" onClick={() => setDeletingPerson(true)}>
+                    <Trash2 className="size-4" aria-hidden />
+                    Delete
+                  </Button>
+                )}
                 <Button onClick={() => setWorkDialog({ workPayment: null })}>
                   <Plus className="size-4" aria-hidden />
                   Add work payment

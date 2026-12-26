@@ -303,6 +303,20 @@ export function canEditStock(
 
 export const canEditOwnRecord = canEditStock;
 
+/**
+ * Contractors, manpower, vendors and transporters: supervisors (and labour
+ * logins) edit and delete only the ones they added. Ones they only paid they
+ * can open and pay, but not change. Admin and account edit any of them.
+ */
+export function canChangePartner(
+  me: { _id: string; role: string },
+  createdBy: string | { _id: string } | null | undefined,
+): boolean {
+  // Employees reach these modules only when an admin grants one: own records only.
+  if (!["supervisor", "labour", "employee"].includes(me.role)) return true;
+  return canDeleteOwned(me, createdBy);
+}
+
 export function modulesFor(role: string, extra?: readonly string[], removed?: readonly string[]): ModuleDef[] {
   return MODULES.filter((m) => canOpen(role, m.key, extra, removed));
 }

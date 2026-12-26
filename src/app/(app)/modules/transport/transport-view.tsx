@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/hooks/use-me";
-import { mayDelete } from "@/lib/permissions";
+import { canChangePartner, mayDelete } from "@/lib/permissions";
 import { ChevronRight, MapPin, Phone, Plus, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -24,7 +24,7 @@ export function TransportView() {
   const list = useMemo(
     () =>
       (transporters.data ?? []).filter(
-        (t) => !q || t.transporter_name.toLowerCase().includes(q) || t.phone_number.includes(q) || t.city?.toLowerCase().includes(q),
+        (t) => !q || t.transporter_name.toLowerCase().includes(q) || t.phone_number?.includes(q) || t.city?.toLowerCase().includes(q),
       ),
     [transporters.data, q],
   );
@@ -68,9 +68,16 @@ export function TransportView() {
                       {pageRows.map((t) => (
                         <tr key={t._id} className="hover:bg-surface-2/40">
                           <td className={td}>
-                            <Link href={`/modules/transport/${t._id}`} className="font-medium hover:text-accent hover:underline">
-                              {t.transporter_name}
-                            </Link>
+                            {t.readOnly ? (
+                              <>
+                                <span className="font-medium">{t.transporter_name}</span>
+                                <div className="text-xs text-muted">Added by someone else</div>
+                              </>
+                            ) : (
+                              <Link href={`/modules/transport/${t._id}`} className="font-medium hover:text-accent hover:underline">
+                                {t.transporter_name}
+                              </Link>
+                            )}
                           </td>
                           <td className={td}>
                             <span className="inline-flex items-center gap-1 text-muted">
@@ -89,23 +96,27 @@ export function TransportView() {
                             <Count n={t.overall_paid ?? 0} tone="success" money />
                           </td>
                           <td className={`${td} text-right`}>
-                            <div className="flex justify-end gap-1">
-                              <Link
-                                href={`/modules/transport/${t._id}`}
-                                className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
-                              >
-                                View
-                                <ChevronRight className="size-3.5" aria-hidden />
-                              </Link>
-                              <Button variant="ghost" className="h-8 px-2.5" onClick={() => setEditing(t)}>
-                                Edit
-                              </Button>
-                              {me && mayDelete(me, t.createdBy) && (
-                                <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(t)} aria-label={`Delete ${t.transporter_name}`}>
-                                  <Trash2 className="size-3.5" aria-hidden />
-                                </Button>
-                              )}
-                            </div>
+                            {!t.readOnly && (
+                              <div className="flex justify-end gap-1">
+                                <Link
+                                  href={`/modules/transport/${t._id}`}
+                                  className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
+                                >
+                                  View
+                                  <ChevronRight className="size-3.5" aria-hidden />
+                                </Link>
+                                {me && canChangePartner(me, t.createdBy) && (
+                                  <Button variant="ghost" className="h-8 px-2.5" onClick={() => setEditing(t)}>
+                                    Edit
+                                  </Button>
+                                )}
+                                {me && mayDelete(me, t.createdBy) && canChangePartner(me, t.createdBy) && (
+                                  <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(t)} aria-label={`Delete ${t.transporter_name}`}>
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                  </Button>
+                                )}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}

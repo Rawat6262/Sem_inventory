@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/hooks/use-me";
-import { mayDelete } from "@/lib/permissions";
+import { canChangePartner, mayDelete } from "@/lib/permissions";
 import { CalendarDays, MapPin, Pencil, Phone, Plus, Receipt, SearchX, Trash2, Wallet } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -66,6 +66,7 @@ export function ContractorDetail() {
         const c = contractor.data!;
         // Removing the contractor, its bookings or stalls needs ownership.
         const canRemove = Boolean(me && mayDelete(me, c.createdBy));
+        const canChange = Boolean(me && canChangePartner(me, c.createdBy));
         const s = summary.data!;
         const totals = contractorTotals(c);
         const expenseByExhibition = new Map(s.byExhibition.map((e) => [e.exhibition_id, e]));
@@ -90,11 +91,13 @@ export function ContractorDetail() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" onClick={() => setEditing(true)}>
-                  <Pencil className="size-4" aria-hidden />
-                  Edit
-                </Button>
-                {canRemove && (
+                {canChange && (
+                  <Button variant="secondary" onClick={() => setEditing(true)}>
+                    <Pencil className="size-4" aria-hidden />
+                    Edit
+                  </Button>
+                )}
+                {canRemove && canChange && (
                   <Button variant="secondary" className="hover:text-danger" onClick={() => setDeleting(true)}>
                     <Trash2 className="size-4" aria-hidden />
                     Delete

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/hooks/use-me";
-import { mayDelete } from "@/lib/permissions";
+import { canChangePartner, mayDelete } from "@/lib/permissions";
 import { ChevronRight, Phone, Plus, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -59,9 +59,16 @@ export function ManpowerView() {
                       {pageRows.map((p) => (
                         <tr key={p._id} className="hover:bg-surface-2/40">
                           <td className={td}>
-                            <Link href={`/modules/manpower/${p._id}`} className="font-medium hover:text-accent hover:underline">
-                              {p.name}
-                            </Link>
+                            {p.readOnly ? (
+                              <>
+                                <span className="font-medium">{p.name}</span>
+                                <div className="text-xs text-muted">Added by someone else</div>
+                              </>
+                            ) : (
+                              <Link href={`/modules/manpower/${p._id}`} className="font-medium hover:text-accent hover:underline">
+                                {p.name}
+                              </Link>
+                            )}
                           </td>
                           <td className={td}>
                             {p.phone ? (
@@ -74,23 +81,27 @@ export function ManpowerView() {
                             )}
                           </td>
                           <td className={`${td} text-right`}>
-                            <div className="flex justify-end gap-1">
-                              <Link
-                                href={`/modules/manpower/${p._id}`}
-                                className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
-                              >
-                                View
-                                <ChevronRight className="size-3.5" aria-hidden />
-                              </Link>
-                              <Button variant="ghost" className="h-8 px-2.5" onClick={() => setEditing(p)}>
-                                Edit
-                              </Button>
-                              {me && mayDelete(me, p.createdBy) && (
-                                <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}>
-                                  <Trash2 className="size-3.5" aria-hidden />
-                                </Button>
-                              )}
-                            </div>
+                            {!p.readOnly && (
+                              <div className="flex justify-end gap-1">
+                                <Link
+                                  href={`/modules/manpower/${p._id}`}
+                                  className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
+                                >
+                                  View
+                                  <ChevronRight className="size-3.5" aria-hidden />
+                                </Link>
+                                {me && canChangePartner(me, p.createdBy) && (
+                                  <Button variant="ghost" className="h-8 px-2.5" onClick={() => setEditing(p)}>
+                                    Edit
+                                  </Button>
+                                )}
+                                {me && mayDelete(me, p.createdBy) && canChangePartner(me, p.createdBy) && (
+                                  <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}>
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                  </Button>
+                                )}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}

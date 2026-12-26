@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/hooks/use-me";
-import { mayDelete } from "@/lib/permissions";
+import { canChangePartner, mayDelete } from "@/lib/permissions";
 import { CalendarDays, Mail, MapPin, Pencil, Phone, Plus, SearchX, Trash2, Wallet } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -75,11 +75,13 @@ export function VendorDetail() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" onClick={() => setEditing(true)}>
-                  <Pencil className="size-4" aria-hidden />
-                  Edit
-                </Button>
-                {me && mayDelete(me, v.createdBy) && (
+                {me && canChangePartner(me, v.createdBy) && (
+                  <Button variant="secondary" onClick={() => setEditing(true)}>
+                    <Pencil className="size-4" aria-hidden />
+                    Edit
+                  </Button>
+                )}
+                {me && mayDelete(me, v.createdBy) && canChangePartner(me, v.createdBy) && (
                   <Button variant="secondary" className="hover:text-danger" onClick={() => setDeleting(true)}>
                     <Trash2 className="size-4" aria-hidden />
                     Delete

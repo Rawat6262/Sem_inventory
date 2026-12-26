@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/hooks/use-me";
-import { mayDelete } from "@/lib/permissions";
+import { canChangePartner, mayDelete } from "@/lib/permissions";
 import { ChevronRight, HardHat, Phone, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -115,40 +115,60 @@ export function ContractorsView() {
                         return (
                           <tr key={c._id} className="hover:bg-surface-2/40">
                             <td className={td}>
+                              {c.readOnly ? (
+                              <>
+                                <span className="font-medium">{c.name}</span>
+                                <div className="text-xs text-muted">Added by someone else</div>
+                              </>
+                            ) : (
                               <Link href={`/modules/contractor/${c._id}`} className="font-medium hover:text-accent hover:underline">
-                                {c.name}
-                              </Link>
+                                  {c.name}
+                                </Link>
+                            )}
                             </td>
                             <td className={`${td} text-muted`}>{c.labour_type}</td>
                             <td className={td}>
-                              <span className="inline-flex items-center gap-1 text-muted">
-                                <Phone className="size-3.5" aria-hidden />
-                                {c.phone_number}
-                              </span>
+                              {c.readOnly ? (
+                                <span className="text-muted">—</span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-muted">
+                                  <Phone className="size-3.5" aria-hidden />
+                                  {c.phone_number}
+                                </span>
+                              )}
                             </td>
-                            <td className={`${td} text-right tabular-nums`}>{fmt(t.stalls)}</td>
-                            <td className={`${td} text-right tabular-nums`}>{fmtMoney(t.agreement)}</td>
+                            {c.readOnly ? (
+                              // Someone else's: its stalls and money aren't sent.
+                              <td colSpan={4} className={`${td} text-right text-muted`}>—</td>
+                            ) : (
+                              <>
+                                <td className={`${td} text-right tabular-nums`}>{fmt(t.stalls)}</td>
+                                <td className={`${td} text-right tabular-nums`}>{fmtMoney(t.agreement)}</td>
+                                <td className={`${td} text-right`}>
+                                  <Count n={t.paid} tone="success" money />
+                                </td>
+                                <td className={`${td} text-right`}>
+                                  <Count n={t.remaining} tone="warn" money />
+                                </td>
+                              </>
+                            )}
                             <td className={`${td} text-right`}>
-                              <Count n={t.paid} tone="success" money />
-                            </td>
-                            <td className={`${td} text-right`}>
-                              <Count n={t.remaining} tone="warn" money />
-                            </td>
-                            <td className={`${td} text-right`}>
-                              <div className="flex justify-end gap-1">
-                                <Link
-                                  href={`/modules/contractor/${c._id}`}
-                                  className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
-                                >
-                                  View
-                                  <ChevronRight className="size-3.5" aria-hidden />
-                                </Link>
-                                {me && mayDelete(me, c.createdBy) && (
-                                  <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(c)} aria-label={`Delete ${c.name}`}>
-                                    <Trash2 className="size-3.5" aria-hidden />
-                                  </Button>
-                                )}
-                              </div>
+                              {!c.readOnly && (
+                                <div className="flex justify-end gap-1">
+                                  <Link
+                                    href={`/modules/contractor/${c._id}`}
+                                    className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
+                                  >
+                                    View
+                                    <ChevronRight className="size-3.5" aria-hidden />
+                                  </Link>
+                                  {me && mayDelete(me, c.createdBy) && canChangePartner(me, c.createdBy) && (
+                                    <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(c)} aria-label={`Delete ${c.name}`}>
+                                      <Trash2 className="size-3.5" aria-hidden />
+                                    </Button>
+                                  )}
+                                </div>
+                              )}
                             </td>
                           </tr>
                         );

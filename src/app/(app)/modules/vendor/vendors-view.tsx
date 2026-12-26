@@ -1,7 +1,7 @@
 "use client";
 
 import { useMe } from "@/hooks/use-me";
-import { mayDelete } from "@/lib/permissions";
+import { canChangePartner, mayDelete } from "@/lib/permissions";
 import { ChevronRight, Mail, Phone, Plus, Store, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -26,7 +26,7 @@ export function VendorsView() {
   const q = search.trim().toLowerCase();
   const list = (vendors.data ?? []).filter(
     (v) =>
-      (!q || v.vendorName.toLowerCase().includes(q) || v.phoneNo.includes(q) || v.email?.toLowerCase().includes(q)) &&
+      (!q || v.vendorName.toLowerCase().includes(q) || v.phoneNo?.includes(q) || v.email?.toLowerCase().includes(q)) &&
       (!categoryFilter || v.category === categoryFilter),
   );
 
@@ -79,9 +79,16 @@ export function VendorsView() {
                       {pageRows.map((v) => (
                         <tr key={v._id} className="hover:bg-surface-2/40">
                           <td className={td}>
-                            <Link href={`/modules/vendor/${v._id}`} className="font-medium hover:text-accent hover:underline">
-                              {v.vendorName}
-                            </Link>
+                            {v.readOnly ? (
+                              <>
+                                <span className="font-medium">{v.vendorName}</span>
+                                <div className="text-xs text-muted">Added by someone else</div>
+                              </>
+                            ) : (
+                              <Link href={`/modules/vendor/${v._id}`} className="font-medium hover:text-accent hover:underline">
+                                {v.vendorName}
+                              </Link>
+                            )}
                           </td>
                           <td className={`${td} text-muted`}>{v.category}</td>
                           <td className={td}>
@@ -99,23 +106,27 @@ export function VendorsView() {
                             </div>
                           </td>
                           <td className={`${td} text-right`}>
-                            <div className="flex justify-end gap-1">
-                              <Link
-                                href={`/modules/vendor/${v._id}`}
-                                className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
-                              >
-                                View
-                                <ChevronRight className="size-3.5" aria-hidden />
-                              </Link>
-                              <Button variant="ghost" className="h-8 px-2.5" onClick={() => setEditing(v)}>
-                                Edit
-                              </Button>
-                              {me && mayDelete(me, v.createdBy) && (
-                                <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(v)} aria-label={`Delete ${v.vendorName}`}>
-                                  <Trash2 className="size-3.5" aria-hidden />
-                                </Button>
-                              )}
-                            </div>
+                            {!v.readOnly && (
+                              <div className="flex justify-end gap-1">
+                                <Link
+                                  href={`/modules/vendor/${v._id}`}
+                                  className="inline-flex h-8 items-center gap-0.5 rounded-md px-2.5 text-sm font-medium text-muted hover:bg-surface-2 hover:text-ink"
+                                >
+                                  View
+                                  <ChevronRight className="size-3.5" aria-hidden />
+                                </Link>
+                                {me && canChangePartner(me, v.createdBy) && (
+                                  <Button variant="ghost" className="h-8 px-2.5" onClick={() => setEditing(v)}>
+                                    Edit
+                                  </Button>
+                                )}
+                                {me && mayDelete(me, v.createdBy) && canChangePartner(me, v.createdBy) && (
+                                  <Button variant="ghost" className="h-8 px-2.5 hover:text-danger" onClick={() => setDeleting(v)} aria-label={`Delete ${v.vendorName}`}>
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                  </Button>
+                                )}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}

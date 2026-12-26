@@ -10,7 +10,7 @@ import { useExhibitionsList, type ExhibitionRef } from "@/lib/contractors";
 
 export { useExhibitionsList, type ExhibitionRef };
 
-export type Person = { _id: string; name: string; phone?: string; createdBy?: string | null; createdAt?: string };
+export type Person = { _id: string; name: string; phone?: string; createdBy?: string | null; createdAt?: string; readOnly?: boolean };
 
 export type WorkType = "DAY_WAGE" | "TENDER";
 
@@ -44,7 +44,7 @@ export type PersonHistoryEntry = {
   tenderTotal: number;
 };
 
-export type PersonHistory = { _id: string; name: string; phone?: string; grandTotal: number; history: PersonHistoryEntry[] };
+export type PersonHistory = { _id: string; name: string; phone?: string; createdBy?: string | null; grandTotal: number; history: PersonHistoryEntry[] };
 
 const numberFormat = new Intl.NumberFormat("en-IN");
 export const fmt = (n: number | null | undefined) => numberFormat.format(n ?? 0);

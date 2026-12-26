@@ -33,6 +33,7 @@ export type TransporterTransaction = {
 export type Transporter = {
   _id: string;
   createdBy?: string | null;
+  readOnly?: boolean; // supervisors: someone else's, with a few fields only
   transporter_name: string;
   country: string;
   state: string;
